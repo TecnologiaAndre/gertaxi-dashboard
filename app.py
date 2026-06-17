@@ -1,6 +1,7 @@
 import streamlit as st
 from supabase import create_client, Client
 import pandas as pd
+import io
 
 # Configurações do Supabase usando Secrets (SEGURO)
 SUPABASE_URL = st.secrets["SUPABASE_URL"]
@@ -46,7 +47,7 @@ if len(dados) == 0:
 else:
     df = pd.DataFrame(dados)
     
-    # Dicionário de tradução dos campos (Corrigido!)
+    # Dicionário de tradução dos campos
     colunas_notas = {
         "nota_atendimento_empresa": "Atendimento Empresa",
         "nota_agente_vendas": "Agente de Vendas",
@@ -86,7 +87,7 @@ else:
 
     st.write("---")
 
-    # --- BLOCO 3: TABELA DETALHADA ---
+    # --- BLOCO 3: TABELA DETALHADA E DOWNLOAD ---
     st.subheader("📋 Histórico Completo de Feedbacks (Tabulado)")
     
     colunas_exibir = ["criado_em", "nome", "email", "telefone"] + colunas_existentes + ["indicaria_empresa", "comentario"]
@@ -97,4 +98,19 @@ else:
     if "criado_em" in df_exibicao.columns:
         df_exibicao["criado_em"] = pd.to_datetime(df_exibicao["criado_em"]).dt.strftime('%d/%m/%Y %H:%M')
     
+    # --- NOVA FUNÇÃO: CONVERSOR PARA EXCEL COM OPENPYXL ---
+    # Usamos o openpyxl (nativo do pandas) para criar o arquivo .xlsx na memória
+    buffer = io.BytesIO()
+    with pd.ExcelWriter(buffer, engine='openpyxl') as writer:
+        df_exibicao.to_excel(writer, index=False, sheet_name='Feedbacks GERTAXI')
+    
+    # Cria o botão de download posicionado logo acima da tabela
+    st.download_button(
+        label="📥 Baixar Dados em Excel (.xlsx)",
+        data=buffer.getvalue(),
+        file_name="pesquisa_satisfacao_gertaxi.xlsx",
+        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
+    
+    # Exibe a tabela na tela
     st.dataframe(df_exibicao, use_container_width=True)
